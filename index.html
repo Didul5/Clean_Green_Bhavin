@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FT-IV Renewable Energy Portfolio</title>
+    <title>FT-IV Renewable Energy Portfolio - Interactive Simulations</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
 
@@ -451,6 +451,511 @@
             z-index: 1;
         }
 
+        /* SIMULATION STYLES */
+        .simulation-container {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(15px);
+            border-radius: 24px;
+            padding: 3rem;
+            margin: 3rem 0;
+            border: 2px solid rgba(0, 255, 136, 0.3);
+            box-shadow: 
+                0 0 40px rgba(0, 255, 136, 0.2),
+                inset 0 0 40px rgba(0, 255, 136, 0.05);
+        }
+
+        .simulation-controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+
+        .sim-button {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: var(--dark-bg);
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Poppins', sans-serif;
+            box-shadow: 0 4px 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .sim-button:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(0, 255, 136, 0.5);
+        }
+
+        .sim-button:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .simulation-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .sim-component {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.4s ease;
+        }
+
+        .sim-component:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary-color);
+            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.3);
+        }
+
+        .sim-component.total-output {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1), rgba(0, 212, 255, 0.1));
+        }
+
+        .component-icon {
+            font-size: 3rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 0 10px var(--glow-green));
+        }
+
+        .component-icon.rotating {
+            animation: spin 3s linear infinite;
+        }
+
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        .component-icon.active {
+            animation: pulse 1s ease infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.2);
+                opacity: 0.8;
+            }
+        }
+
+        .component-name {
+            font-size: 1.2rem;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 0.8rem;
+            color: var(--primary-color);
+        }
+
+        .component-status {
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--text-gray);
+            margin-bottom: 1.5rem;
+            padding: 0.5rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+        }
+
+        .component-status.active {
+            color: var(--primary-color);
+            background: rgba(0, 255, 136, 0.1);
+            animation: statusBlink 2s ease infinite;
+        }
+
+        @keyframes statusBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .power-meter {
+            margin-top: 1rem;
+        }
+
+        .power-label {
+            font-size: 0.85rem;
+            color: var(--text-gray);
+            margin-bottom: 0.5rem;
+        }
+
+        .power-bar {
+            width: 100%;
+            height: 24px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+
+        .power-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            transition: width 0.5s ease;
+            box-shadow: 0 0 20px var(--glow-green);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .power-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        .power-fill.biogas {
+            background: linear-gradient(90deg, #ff6b35, #f7931e);
+            box-shadow: 0 0 20px rgba(255, 107, 53, 0.5);
+        }
+
+        .power-fill.battery {
+            background: linear-gradient(90deg, #4ade80, #22c55e);
+            box-shadow: 0 0 20px rgba(74, 222, 128, 0.5);
+        }
+
+        .power-value {
+            text-align: center;
+            margin-top: 0.5rem;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: var(--primary-color);
+        }
+
+        .load-info {
+            margin-top: 1.5rem;
+            display: grid;
+            gap: 0.8rem;
+        }
+
+        .load-item {
+            padding: 0.8rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .load-item span {
+            font-weight: 600;
+            padding: 0.3rem 0.8rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+        }
+
+        .load-item span.on {
+            background: rgba(0, 255, 136, 0.2);
+            color: var(--primary-color);
+        }
+
+        .load-item span.off {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-gray);
+        }
+
+        .simulation-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1.5rem;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .stat-box:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary-color);
+            box-shadow: 0 8px 20px rgba(0, 255, 136, 0.2);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-gray);
+            margin-bottom: 0.8rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Biomass Simulation Styles */
+        .digester-visualization {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .digester-section {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2rem;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .digester-section.main {
+            grid-column: 1 / -1;
+        }
+
+        .section-title-sim {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .flow-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-light);
+            margin: 1rem 0;
+        }
+
+        .digester-tank {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(180deg, rgba(139, 92, 246, 0.2), rgba(0, 212, 255, 0.2));
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid rgba(139, 92, 246, 0.3);
+        }
+
+        .bacteria-activity {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(0, 255, 136, 0.1), transparent);
+            animation: pulse 3s ease infinite;
+        }
+
+        .gas-bubbles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .bubble {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.6), transparent);
+            border-radius: 50%;
+            animation: bubbleRise 3s ease-in-out infinite;
+        }
+
+        @keyframes bubbleRise {
+            0% {
+                bottom: 0;
+                opacity: 0;
+                transform: translateX(0);
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 0.6;
+            }
+            100% {
+                bottom: 100%;
+                opacity: 0;
+                transform: translateX(30px);
+            }
+        }
+
+        .temp-display {
+            margin-top: 1rem;
+            padding: 0.8rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-size: 1.1rem;
+        }
+
+        .methane-level {
+            margin-top: 0.8rem;
+            font-size: 1rem;
+            color: var(--text-gray);
+        }
+
+        .methane-level span {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        /* Geothermal Simulation Styles */
+        .geothermal-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .geo-stage {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2rem;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .geo-stage:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary-color);
+        }
+
+        .stage-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 0 10px var(--glow-green));
+        }
+
+        .rotating-turbine {
+            animation: spin 2s linear infinite;
+        }
+
+        .rotating-turbine.active {
+            animation: spin 0.3s linear infinite;
+        }
+
+        .stage-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 0.8rem;
+        }
+
+        .stage-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-light);
+        }
+
+        .steam-container {
+            position: relative;
+            width: 100%;
+            height: 100px;
+            overflow: hidden;
+            border-radius: 16px;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(139, 92, 246, 0.1));
+            margin-top: 1rem;
+        }
+
+        .steam-particle {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.6), transparent);
+            border-radius: 50%;
+            animation: steamRise 4s ease-in infinite;
+            filter: blur(4px);
+        }
+
+        @keyframes steamRise {
+            0% {
+                bottom: 0;
+                opacity: 0;
+                transform: translateX(0) scale(0.5);
+            }
+            10% {
+                opacity: 0.8;
+            }
+            90% {
+                opacity: 0.3;
+            }
+            100% {
+                bottom: 100%;
+                opacity: 0;
+                transform: translateX(50px) scale(1.5);
+            }
+        }
+
+        .heat-flow {
+            width: 100%;
+            height: 60px;
+            margin-top: 1rem;
+            position: relative;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+        }
+
+        .heat-wave {
+            position: absolute;
+            width: 40px;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, var(--accent-color), transparent);
+            animation: heatFlow 2s linear infinite;
+        }
+
+        @keyframes heatFlow {
+            0% { left: -40px; }
+            100% { left: 100%; }
+        }
+
+        .power-grid-display {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2rem;
+            border-radius: 16px;
+            margin: 2rem 0;
+        }
+
+        .grid-info h4 {
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+            font-size: 1.3rem;
+        }
+
+        .grid-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem;
+            background: rgba(0, 0, 0, 0.3);
+            margin: 0.8rem 0;
+            border-radius: 8px;
+            font-size: 1.05rem;
+        }
+
+        .grid-item .highlight {
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
         /* Content Cards with Modern Design */
         .content-card {
             background: linear-gradient(135deg, rgba(0, 255, 136, 0.05), rgba(0, 212, 255, 0.05));
@@ -542,17 +1047,6 @@
             font-size: 1.5rem;
             animation: pulse 2s ease infinite;
             filter: drop-shadow(0 0 10px var(--primary-color));
-        }
-
-        @keyframes pulse {
-            0%, 100% {
-                transform: scale(1);
-                opacity: 1;
-            }
-            50% {
-                transform: scale(1.2);
-                opacity: 0.8;
-            }
         }
 
         .key-points li:hover {
@@ -719,396 +1213,7 @@
             .section-title {
                 font-size: 2rem;
             }
-        }
-
-        /* Scroll animations */
-        .fade-in {
-            animation: fadeIn 0.8s ease-in;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        /* Footer */
-        footer {
-            text-align: center;
-            padding: 2rem;
-            background: rgba(22, 33, 62, 0.95);
-            margin-top: 4rem;
-            color: var(--text-gray);
-        }
-
-        .highlight {
-            color: var(--primary-color);
-            font-weight: 600;
-            position: relative;
-            text-shadow: 0 0 20px var(--glow-green);
-        }
-
-        /* Scroll Progress Bar */
-        .scroll-progress {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 0%;
-            height: 3px;
-            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color), var(--purple-accent));
-            z-index: 9999;
-            transition: width 0.1s ease;
-            box-shadow: 0 0 10px var(--glow-green);
-        }
-
-            /* ========================================
-           SIMULATION STYLES - ADD TO YOUR CSS
-           ======================================== */
-        
-        /* Simulation Container */
-        .simulation-container {
-            background: rgba(0, 0, 0, 0.4);
-            backdrop-filter: blur(15px);
-            border-radius: 24px;
-            padding: 3rem;
-            margin: 3rem 0;
-            border: 2px solid rgba(0, 255, 136, 0.3);
-            box-shadow: 
-                0 0 40px rgba(0, 255, 136, 0.2),
-                inset 0 0 40px rgba(0, 255, 136, 0.05);
-        }
-        
-        /* Simulation Controls */
-        .simulation-controls {
-            display: flex;
-            gap: 1rem;
-            justify-content: center;
-            margin: 2rem 0;
-            flex-wrap: wrap;
-        }
-        
-        .sim-button {
-            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-            color: var(--dark-bg);
-            border: none;
-            padding: 1rem 2rem;
-            border-radius: 12px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            font-family: 'Poppins', sans-serif;
-            box-shadow: 0 4px 15px rgba(0, 255, 136, 0.3);
-        }
-        
-        .sim-button:hover {
-            transform: translateY(-3px) scale(1.05);
-            box-shadow: 0 8px 25px rgba(0, 255, 136, 0.5);
-        }
-        
-        .sim-button:active {
-            transform: translateY(0) scale(0.98);
-        }
-        
-        /* Simulation Display */
-        .simulation-display {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 2rem;
-            margin: 2rem 0;
-        }
-        
-        .sim-component {
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            padding: 2rem;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            transition: all 0.4s ease;
-        }
-        
-        .sim-component:hover {
-            transform: translateY(-5px);
-            border-color: var(--primary-color);
-            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.3);
-        }
-        
-        .sim-component.total-output {
-            grid-column: 1 / -1;
-            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1), rgba(0, 212, 255, 0.1));
-        }
-        
-        .component-icon {
-            font-size: 3rem;
-            text-align: center;
-            margin-bottom: 1rem;
-            filter: drop-shadow(0 0 10px var(--glow-green));
-        }
-        
-        .component-icon.rotating {
-            animation: spin 3s linear infinite;
-        }
-        
-        @keyframes spin {
-            100% { transform: rotate(360deg); }
-        }
-        
-        .component-icon.active {
-            animation: pulse 1s ease infinite;
-        }
-        
-        .component-name {
-            font-size: 1.2rem;
-            font-weight: 600;
-            text-align: center;
-            margin-bottom: 0.8rem;
-            color: var(--primary-color);
-        }
-        
-        .component-status {
-            text-align: center;
-            font-size: 0.9rem;
-            color: var(--text-gray);
-            margin-bottom: 1.5rem;
-            padding: 0.5rem;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 8px;
-        }
-        
-        .component-status.active {
-            color: var(--primary-color);
-            background: rgba(0, 255, 136, 0.1);
-            animation: statusBlink 2s ease infinite;
-        }
-        
-        @keyframes statusBlink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.6; }
-        }
-        
-        /* Power Meter */
-        .power-meter {
-            margin-top: 1rem;
-        }
-        
-        .power-label {
-            font-size: 0.85rem;
-            color: var(--text-gray);
-            margin-bottom: 0.5rem;
-        }
-        
-        .power-bar {
-            width: 100%;
-            height: 24px;
-            background: rgba(0, 0, 0, 0.5);
-            border-radius: 12px;
-            overflow: hidden;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            position: relative;
-        }
-        
-        .power-fill {
-            height: 100%;
-            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
-            transition: width 0.5s ease;
-            box-shadow: 0 0 20px var(--glow-green);
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .power-fill::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-            animation: shimmer 2s infinite;
-        }
-        
-        @keyframes shimmer {
-            100% { left: 100%; }
-        }
-        
-        .power-fill.biogas {
-            background: linear-gradient(90deg, #ff6b35, #f7931e);
-            box-shadow: 0 0 20px rgba(255, 107, 53, 0.5);
-        }
-        
-        .power-fill.battery {
-            background: linear-gradient(90deg, #4ade80, #22c55e);
-            box-shadow: 0 0 20px rgba(74, 222, 128, 0.5);
-        }
-        
-        .power-value {
-            text-align: center;
-            margin-top: 0.5rem;
-            font-weight: 600;
-            font-size: 1.1rem;
-            color: var(--primary-color);
-        }
-        
-        /* Load Information */
-        .load-info {
-            margin-top: 1.5rem;
-            display: grid;
-            gap: 0.8rem;
-        }
-        
-        .load-item {
-            padding: 0.8rem;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 10px;
-            font-size: 0.95rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .load-item span {
-            font-weight: 600;
-            padding: 0.3rem 0.8rem;
-            border-radius: 6px;
-            font-size: 0.85rem;
-        }
-        
-        .load-item span.on {
-            background: rgba(0, 255, 136, 0.2);
-            color: var(--primary-color);
-        }
-        
-        .load-item span.off {
-            background: rgba(255, 255, 255, 0.05);
-            color: var(--text-gray);
-        }
-        
-        /* Simulation Stats */
-        .simulation-stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1.5rem;
-            margin-top: 2rem;
-            padding-top: 2rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        
-        .stat-box {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 1.5rem;
-            border-radius: 16px;
-            text-align: center;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            transition: all 0.3s ease;
-        }
-        
-        .stat-box:hover {
-            transform: translateY(-5px);
-            border-color: var(--primary-color);
-            box-shadow: 0 8px 20px rgba(0, 255, 136, 0.2);
-        }
-        
-        .stat-label {
-            font-size: 0.9rem;
-            color: var(--text-gray);
-            margin-bottom: 0.8rem;
-        }
-        
-        .stat-value {
-            font-size: 2rem;
-            font-weight: 700;
-            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        
-        /* Flow Animation for Biogas Digester */
-        .digester-animation {
-            position: relative;
-            width: 100%;
-            height: 150px;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 16px;
-            overflow: hidden;
-            margin: 1.5rem 0;
-        }
-        
-        .flow-particle {
-            position: absolute;
-            width: 10px;
-            height: 10px;
-            background: var(--primary-color);
-            border-radius: 50%;
-            animation: flowAnimation 4s linear infinite;
-            box-shadow: 0 0 10px var(--glow-green);
-        }
-        
-        @keyframes flowAnimation {
-            0% {
-                left: 0;
-                top: 50%;
-                opacity: 0;
-            }
-            10% {
-                opacity: 1;
-            }
-            90% {
-                opacity: 1;
-            }
-            100% {
-                left: 100%;
-                top: 50%;
-                opacity: 0;
-            }
-        }
-        
-        /* Geothermal Steam Animation */
-        .steam-container {
-            position: relative;
-            width: 100%;
-            height: 200px;
-            overflow: hidden;
-            border-radius: 16px;
-            background: linear-gradient(180deg, rgba(0, 0, 0, 0.3), rgba(139, 92, 246, 0.1));
-        }
-        
-        .steam-particle {
-            position: absolute;
-            width: 30px;
-            height: 30px;
-            background: radial-gradient(circle, rgba(255, 255, 255, 0.6), transparent);
-            border-radius: 50%;
-            animation: steamRise 4s ease-in infinite;
-            filter: blur(4px);
-        }
-        
-        @keyframes steamRise {
-            0% {
-                bottom: 0;
-                opacity: 0;
-                transform: translateX(0) scale(0.5);
-            }
-            10% {
-                opacity: 0.8;
-            }
-            90% {
-                opacity: 0.3;
-            }
-            100% {
-                bottom: 100%;
-                opacity: 0;
-                transform: translateX(50px) scale(1.5);
-            }
-        }
-        
-        /* Responsive adjustments */
-        @media (max-width: 768px) {
+            
             .simulation-display {
                 grid-template-columns: 1fr;
             }
@@ -1125,211 +1230,47 @@
                 grid-template-columns: 1fr;
             }
         }
-        
-        /* Additional Biomass Simulation Styles */
-        .digester-visualization {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 2rem;
-            margin: 2rem 0;
-        }
-        
-        .digester-section {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 2rem;
-            border-radius: 16px;
-            text-align: center;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-        
-        .digester-section.main {
-            grid-column: 1 / -1;
-        }
-        
-        .section-title {
-            font-size: 1.1rem;
-            font-weight: 600;
+
+        .highlight {
             color: var(--primary-color);
-            margin-bottom: 1rem;
-        }
-        
-        .flow-value {
-            font-size: 1.8rem;
-            font-weight: 700;
-            color: var(--text-light);
-            margin: 1rem 0;
-        }
-        
-        .digester-tank {
-            width: 100%;
-            height: 200px;
-            background: linear-gradient(180deg, rgba(139, 92, 246, 0.2), rgba(0, 212, 255, 0.2));
-            border-radius: 16px;
+            font-weight: 600;
             position: relative;
-            overflow: hidden;
-            border: 2px solid rgba(139, 92, 246, 0.3);
+            text-shadow: 0 0 20px var(--glow-green);
         }
-        
-        .bacteria-activity {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            background: radial-gradient(circle, rgba(0, 255, 136, 0.1), transparent);
-            animation: pulse 3s ease infinite;
+
+        .scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 0%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color), var(--purple-accent));
+            z-index: 9999;
+            transition: width 0.1s ease;
+            box-shadow: 0 0 10px var(--glow-green);
         }
-        
-        .gas-bubbles {
-            position: absolute;
-            width: 100%;
-            height: 100%;
+
+        .fade-in {
+            animation: fadeIn 0.8s ease-in;
         }
-        
-        .bubble {
-            position: absolute;
-            width: 15px;
-            height: 15px;
-            background: radial-gradient(circle, rgba(255, 255, 255, 0.6), transparent);
-            border-radius: 50%;
-            animation: bubbleRise 3s ease-in-out infinite;
-        }
-        
-        @keyframes bubbleRise {
-            0% {
-                bottom: 0;
+
+        @keyframes fadeIn {
+            from {
                 opacity: 0;
-                transform: translateX(0);
+                transform: translateY(20px);
             }
-            10% {
+            to {
                 opacity: 1;
-            }
-            90% {
-                opacity: 0.6;
-            }
-            100% {
-                bottom: 100%;
-                opacity: 0;
-                transform: translateX(30px);
+                transform: translateY(0);
             }
         }
-        
-        .temp-display {
-            margin-top: 1rem;
-            padding: 0.8rem;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 8px;
-            font-size: 1.1rem;
-        }
-        
-        .methane-level {
-            margin-top: 0.8rem;
-            font-size: 1rem;
-            color: var(--text-gray);
-        }
-        
-        .methane-level span {
-            color: var(--primary-color);
-            font-weight: 600;
-        }
-        
-        /* Geothermal Simulation Styles */
-        .geothermal-display {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-            gap: 2rem;
-            margin: 2rem 0;
-        }
-        
-        .geo-stage {
-            background: rgba(255, 255, 255, 0.05);
-            padding: 2rem;
-            border-radius: 16px;
+
+        footer {
             text-align: center;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            transition: all 0.3s ease;
-        }
-        
-        .geo-stage:hover {
-            transform: translateY(-5px);
-            border-color: var(--primary-color);
-        }
-        
-        .stage-icon {
-            font-size: 3rem;
-            margin-bottom: 1rem;
-            filter: drop-shadow(0 0 10px var(--glow-green));
-        }
-        
-        .rotating-turbine {
-            animation: spin 2s linear infinite;
-        }
-        
-        .rotating-turbine.active {
-            animation: spin 0.3s linear infinite;
-        }
-        
-        .stage-name {
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: var(--primary-color);
-            margin-bottom: 0.8rem;
-        }
-        
-        .stage-value {
-            font-size: 1.6rem;
-            font-weight: 700;
-            color: var(--text-light);
-        }
-        
-        .heat-flow {
-            width: 100%;
-            height: 60px;
-            margin-top: 1rem;
-            position: relative;
-            overflow: hidden;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 8px;
-        }
-        
-        .heat-wave {
-            position: absolute;
-            width: 40px;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, var(--accent-color), transparent);
-            animation: heatFlow 2s linear infinite;
-        }
-        
-        @keyframes heatFlow {
-            0% { left: -40px; }
-            100% { left: 100%; }
-        }
-        
-        .power-grid-display {
-            background: rgba(255, 255, 255, 0.05);
             padding: 2rem;
-            border-radius: 16px;
-            margin: 2rem 0;
-        }
-        
-        .grid-info h4 {
-            color: var(--primary-color);
-            margin-bottom: 1.5rem;
-            font-size: 1.3rem;
-        }
-        
-        .grid-item {
-            display: flex;
-            justify-content: space-between;
-            padding: 1rem;
-            background: rgba(0, 0, 0, 0.3);
-            margin: 0.8rem 0;
-            border-radius: 8px;
-            font-size: 1.05rem;
-        }
-        
-        .grid-item .highlight {
-            color: var(--primary-color);
-            font-weight: 700;
-            font-size: 1.2rem;
+            background: rgba(22, 33, 62, 0.95);
+            margin-top: 4rem;
+            color: var(--text-gray);
         }
     </style>
 </head>
@@ -1494,7 +1435,7 @@
                     </svg>
                 </div>
 
-                <!-- Interactive Simulation -->
+                <!-- Interactive Simulation for Activity 1 -->
                 <div class="simulation-container">
                     <h3 class="diagram-title">⚡ Interactive System Simulation</h3>
                     <p style="text-align: center; color: var(--text-gray); margin-bottom: 2rem;">
@@ -1578,7 +1519,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Content Cards -->
                 <div class="content-card">
                     <h3 class="card-title">
@@ -1707,7 +1648,7 @@
                     </svg>
                 </div>
 
-                <!-- Interactive Simulation -->
+                <!-- Interactive Simulation for Activity 2 -->
                 <div class="simulation-container">
                     <h3 class="diagram-title">🌾 Biogas Production Simulation</h3>
                     <p style="text-align: center; color: var(--text-gray); margin-bottom: 2rem;">
@@ -1722,12 +1663,11 @@
                     
                     <div class="digester-visualization">
                         <div class="digester-section">
-                            <div class="section-title">📥 Input</div>
+                            <div class="section-title-sim">📥 Input</div>
                             <div class="flow-value" id="dungInput">0 kg</div>
-                            <div class="flow-animation" id="inputFlow"></div>
                         </div>
                         <div class="digester-section main">
-                            <div class="section-title">⚗️ Digester (35°C)</div>
+                            <div class="section-title-sim">⚗️ Digester (35°C)</div>
                             <div class="digester-tank" id="digesterTank">
                                 <div class="bacteria-activity"></div>
                                 <div class="gas-bubbles" id="gasBubbles"></div>
@@ -1735,12 +1675,12 @@
                             <div class="temp-display">Temperature: <span id="tempValue">25°C</span></div>
                         </div>
                         <div class="digester-section">
-                            <div class="section-title">💨 Biogas Output</div>
+                            <div class="section-title-sim">💨 Biogas Output</div>
                             <div class="flow-value" id="biogasOutput">0 m³</div>
                             <div class="methane-level">CH₄: <span id="methanePercent">0%</span></div>
                         </div>
                         <div class="digester-section">
-                            <div class="section-title">🌱 Bio-Slurry</div>
+                            <div class="section-title-sim">🌱 Bio-Slurry</div>
                             <div class="flow-value" id="slurryOutput">0 kg</div>
                         </div>
                     </div>
@@ -1764,7 +1704,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Content Cards -->
                 <div class="content-card">
                     <h3 class="card-title">
@@ -1921,7 +1861,7 @@
                     </svg>
                 </div>
 
-                <!-- Interactive Simulation -->
+                <!-- Interactive Simulation for Activity 3 -->
                 <div class="simulation-container">
                     <h3 class="diagram-title">🌋 Geothermal Power Generation Simulation</h3>
                     <p style="text-align: center; color: var(--text-gray); margin-bottom: 2rem;">
@@ -1999,7 +1939,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- Content Cards -->
                 <div class="content-card">
                     <h3 class="card-title">
@@ -2085,12 +2025,10 @@
         const sections = document.querySelectorAll('.section');
 
         function showSection(sectionId) {
-            // Hide all sections
             sections.forEach(section => {
                 section.classList.add('hidden');
             });
 
-            // Show target section with animation
             const targetSection = document.getElementById(sectionId);
             if (targetSection) {
                 targetSection.classList.remove('hidden');
@@ -2099,11 +2037,9 @@
                     targetSection.style.animation = 'fadeInUp 0.6s ease forwards';
                 }, 10);
                 
-                // Scroll to top smoothly
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             }
 
-            // Update active nav link
             navLinks.forEach(link => {
                 link.classList.remove('active');
                 if (link.dataset.section === sectionId) {
@@ -2112,7 +2048,6 @@
             });
         }
 
-        // Add click event to nav links
         navLinks.forEach(link => {
             link.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -2121,12 +2056,10 @@
             });
         });
 
-        // Function for activity cards
         function navigateToSection(sectionId) {
             showSection(sectionId);
         }
 
-        // Mobile menu toggle
         const navToggle = document.getElementById('navToggle');
         const sidebar = document.getElementById('sidebar');
 
@@ -2134,14 +2067,12 @@
             sidebar.style.display = sidebar.style.display === 'none' ? 'block' : 'none';
         });
 
-        // Handle window resize
         window.addEventListener('resize', () => {
             if (window.innerWidth > 968) {
                 sidebar.style.display = 'block';
             }
         });
 
-        // Smooth scroll for hash links
         window.addEventListener('load', () => {
             const hash = window.location.hash.substring(1);
             if (hash) {
@@ -2149,7 +2080,6 @@
             }
         });
 
-        // Add intersection observer for fade-in animations
         const observerOptions = {
             threshold: 0.1,
             rootMargin: '0px 0px -50px 0px'
@@ -2167,12 +2097,10 @@
             observer.observe(card);
         });
 
-        // ========================================
+        // ============================================
         // SIMULATION JAVASCRIPT CODE
-        // Add this before the closing </script> tag in your HTML
-        // ========================================
-        
-        // Global simulation variables
+        // ============================================
+
         let hybridInterval = null;
         let biomassInterval = null;
         let geothermalInterval = null;
@@ -2180,13 +2108,10 @@
         let energyGenerated = 0;
         let biogasProduced = 0;
         let geoPowerMW = 0;
-        
-        // ========================================
-        // ACTIVITY 1: HYBRID ENERGY SIMULATION
-        // ========================================
-        
+
+        // Activity 1: Hybrid Energy Simulation
         function startHybridSim() {
-            if (hybridInterval) return; // Already running
+            if (hybridInterval) return;
             
             runtime = 0;
             energyGenerated = 0;
@@ -2194,7 +2119,6 @@
             hybridInterval = setInterval(() => {
                 runtime++;
                 
-                // Simulate varying wind power (2-8 kW)
                 const windPower = 2 + Math.random() * 6;
                 const windPercent = (windPower / 10) * 100;
                 document.getElementById('windPower').style.width = windPercent + '%';
@@ -2203,7 +2127,6 @@
                 document.getElementById('windStatus').classList.add('active');
                 document.getElementById('windIcon').classList.add('active');
                 
-                // Simulate biogas power (3-5 kW)
                 const biogasPower = 3 + Math.random() * 2;
                 const biogasPercent = (biogasPower / 10) * 100;
                 document.getElementById('biogasPower').style.width = biogasPercent + '%';
@@ -2212,10 +2135,8 @@
                 document.getElementById('biogasStatus').classList.add('active');
                 document.getElementById('biogasIcon').classList.add('rotating');
                 
-                // Calculate total power
                 const totalPower = windPower + biogasPower;
                 
-                // Update battery (charging/discharging)
                 let currentBattery = parseFloat(document.getElementById('batteryLevel').style.width) || 50;
                 if (totalPower > 6) {
                     currentBattery = Math.min(100, currentBattery + 0.5);
@@ -2228,10 +2149,8 @@
                 document.getElementById('batteryValue').textContent = currentBattery.toFixed(0) + '%';
                 document.getElementById('batteryStatus').classList.add('active');
                 
-                // Update total power display
                 document.getElementById('totalPower').textContent = totalPower.toFixed(1) + ' kW';
                 
-                // Update loads based on power availability
                 if (totalPower >= 1) {
                     document.getElementById('lighting').textContent = 'ON';
                     document.getElementById('lighting').className = 'on';
@@ -2245,10 +2164,9 @@
                     document.getElementById('refrigeration').className = 'on';
                 }
                 
-                // Update statistics
-                energyGenerated += (totalPower / 3600); // Convert to kWh
-                const co2Saved = energyGenerated * 0.8; // 0.8 kg CO2 per kWh
-                const costSavings = energyGenerated * 6; // ₹6 per kWh
+                energyGenerated += (totalPower / 3600);
+                const co2Saved = energyGenerated * 0.8;
+                const costSavings = energyGenerated * 6;
                 
                 document.getElementById('runtime').textContent = runtime + 's';
                 document.getElementById('energyGen').textContent = energyGenerated.toFixed(3) + ' kWh';
@@ -2257,13 +2175,12 @@
                 
             }, 1000);
         }
-        
+
         function pauseHybridSim() {
             if (hybridInterval) {
                 clearInterval(hybridInterval);
                 hybridInterval = null;
                 
-                // Update status displays
                 document.getElementById('windStatus').textContent = 'Paused';
                 document.getElementById('windStatus').classList.remove('active');
                 document.getElementById('biogasStatus').textContent = 'Paused';
@@ -2272,13 +2189,12 @@
                 document.getElementById('batteryStatus').classList.remove('active');
             }
         }
-        
+
         function resetHybridSim() {
             pauseHybridSim();
             runtime = 0;
             energyGenerated = 0;
             
-            // Reset all displays
             document.getElementById('windPower').style.width = '0%';
             document.getElementById('windValue').textContent = '0 kW';
             document.getElementById('windStatus').textContent = 'Stopped';
@@ -2307,11 +2223,8 @@
             document.getElementById('co2Saved').textContent = '0 kg';
             document.getElementById('costSavings').textContent = '₹0';
         }
-        
-        // ========================================
-        // ACTIVITY 2: BIOMASS SIMULATION
-        // ========================================
-        
+
+        // Activity 2: Biomass Simulation
         function startBiomassSim() {
             if (biomassInterval) return;
             
@@ -2319,24 +2232,20 @@
             biogasProduced = 0;
             let slurryProduced = 0;
             
-            // Create gas bubbles
             createBubbles();
             
             biomassInterval = setInterval(() => {
-                days += 0.01; // Simulate faster time
+                days += 0.01;
                 
-                // Input dung
-                const dailyDung = 1500; // kg per day
+                const dailyDung = 1500;
                 const currentDung = (dailyDung * days).toFixed(0);
                 document.getElementById('dungInput').textContent = currentDung + ' kg';
                 
-                // Digester temperature rises
                 let temp = Math.min(37, 25 + (days * 12));
                 document.getElementById('tempValue').textContent = temp.toFixed(1) + '°C';
                 
-                // Biogas production starts after temp reaches 30°C
                 if (temp >= 30) {
-                    const dailyBiogas = 70; // m³ per day
+                    const dailyBiogas = 70;
                     biogasProduced += (dailyBiogas * 0.01);
                     const methanePercent = Math.min(65, 55 + (days * 2));
                     
@@ -2344,29 +2253,26 @@
                     document.getElementById('methanePercent').textContent = methanePercent.toFixed(0) + '%';
                 }
                 
-                // Slurry production
-                slurryProduced += (1400 * 0.01); // kg per day
+                slurryProduced += (1400 * 0.01);
                 document.getElementById('slurryOutput').textContent = slurryProduced.toFixed(0) + ' kg';
                 
-                // Update statistics
                 document.getElementById('daysRunning').textContent = days.toFixed(1);
                 document.getElementById('totalBiogas').textContent = biogasProduced.toFixed(1) + ' m³';
                 document.getElementById('totalSlurry').textContent = slurryProduced.toFixed(0) + ' kg';
                 
-                // Revenue calculation (₹40 per m³ biogas + ₹2 per kg slurry)
                 const revenue = (biogasProduced * 40) + (slurryProduced * 2);
                 document.getElementById('bioRevenue').textContent = '₹' + revenue.toFixed(0);
                 
             }, 100);
         }
-        
+
         function pauseBiomassSim() {
             if (biomassInterval) {
                 clearInterval(biomassInterval);
                 biomassInterval = null;
             }
         }
-        
+
         function resetBiomassSim() {
             pauseBiomassSim();
             biogasProduced = 0;
@@ -2381,13 +2287,12 @@
             document.getElementById('totalSlurry').textContent = '0 kg';
             document.getElementById('bioRevenue').textContent = '₹0';
             
-            // Clear bubbles
             const bubblesContainer = document.getElementById('gasBubbles');
             if (bubblesContainer) {
                 bubblesContainer.innerHTML = '';
             }
         }
-        
+
         function createBubbles() {
             const container = document.getElementById('gasBubbles');
             if (!container) return;
@@ -2402,34 +2307,27 @@
                 container.appendChild(bubble);
             }
         }
-        
-        // ========================================
-        // ACTIVITY 3: GEOTHERMAL SIMULATION
-        // ========================================
-        
+
+        // Activity 3: Geothermal Simulation
         function startGeothermalSim() {
             if (geothermalInterval) return;
             
             let hours = 0;
             geoPowerMW = 0;
             
-            // Create steam particles
             createSteamParticles();
             
             geothermalInterval = setInterval(() => {
-                hours += 0.01; // Simulate faster time
+                hours += 0.01;
                 
-                // Well temperature
                 const wellTemp = Math.min(180, 25 + (hours * 50));
                 document.getElementById('wellTemp').textContent = wellTemp.toFixed(0) + '°C';
                 
-                // Heat exchanger status
                 if (wellTemp >= 100) {
                     document.getElementById('exchangerStatus').textContent = 'Active';
                     createHeatWaves();
                 }
                 
-                // Turbine RPM
                 const turbineRPM = Math.min(3600, (wellTemp - 100) * 40);
                 document.getElementById('turbineRPM').textContent = turbineRPM.toFixed(0) + ' RPM';
                 
@@ -2437,7 +2335,6 @@
                     document.getElementById('turbineIcon').classList.add('active');
                 }
                 
-                // Power output
                 geoPowerMW = Math.min(8, (turbineRPM / 3600) * 8);
                 document.getElementById('powerOutput').textContent = geoPowerMW.toFixed(2) + ' MW';
                 
@@ -2445,16 +2342,14 @@
                     document.getElementById('generatorIcon').classList.add('active');
                 }
                 
-                // Grid distribution
-                const households = Math.floor((geoPowerMW / 0.005) * 1000); // 5 kW per household
+                const households = Math.floor((geoPowerMW / 0.005) * 1000);
                 document.getElementById('householdCount').textContent = households.toLocaleString();
                 document.getElementById('gridFreq').textContent = '50 Hz';
                 document.getElementById('gridVoltage').textContent = '132 kV';
                 
-                // Statistics
                 const totalPowerMWh = geoPowerMW * hours;
-                const co2Avoided = totalPowerMWh * 0.9; // tons
-                const revenue = totalPowerMWh * 5000; // ₹5000 per MWh
+                const co2Avoided = totalPowerMWh * 0.9;
+                const revenue = totalPowerMWh * 5000;
                 
                 document.getElementById('geoRuntime').textContent = hours.toFixed(1) + 'h';
                 document.getElementById('geoPowerGen').textContent = totalPowerMWh.toFixed(2) + ' MWh';
@@ -2463,7 +2358,7 @@
                 
             }, 100);
         }
-        
+
         function pauseGeothermalSim() {
             if (geothermalInterval) {
                 clearInterval(geothermalInterval);
@@ -2471,7 +2366,7 @@
                 document.getElementById('turbineIcon').classList.remove('active');
             }
         }
-        
+
         function resetGeothermalSim() {
             pauseGeothermalSim();
             geoPowerMW = 0;
@@ -2488,7 +2383,6 @@
             document.getElementById('geoCO2').textContent = '0 tons';
             document.getElementById('geoRevenue').textContent = '₹0';
             
-            // Clear animations
             const steamContainer = document.getElementById('steamAnimation');
             if (steamContainer) {
                 steamContainer.innerHTML = '';
@@ -2498,7 +2392,7 @@
                 heatContainer.innerHTML = '';
             }
         }
-        
+
         function createSteamParticles() {
             const container = document.getElementById('steamAnimation');
             if (!container) return;
@@ -2512,7 +2406,7 @@
                 container.appendChild(steam);
             }
         }
-        
+
         function createHeatWaves() {
             const container = document.getElementById('heatFlow');
             if (!container || container.children.length > 0) return;
@@ -2524,11 +2418,7 @@
                 container.appendChild(wave);
             }
         }
-        
-        // ========================================
-        // AUTO-CLEANUP ON PAGE UNLOAD
-        // ========================================
-        
+
         window.addEventListener('beforeunload', () => {
             pauseHybridSim();
             pauseBiomassSim();
